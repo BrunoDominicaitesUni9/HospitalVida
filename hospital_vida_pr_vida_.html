@@ -1,0 +1,1268 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hospital Vida — Sistema Hospitalar (Prévia Interativa)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            tealbrand: {
+              50: '#f0fdfa',
+              100: '#ccfbf1',
+              200: '#99f6e4',
+              500: '#14b8a6',
+              600: '#0d9488',
+              700: '#0f766e',
+              800: '#115e59',
+              900: '#134e4a',
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Animações sutis para chamada de senha e feedback visual */
+    @keyframes pulseSoft {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.015); }
+    }
+    .animate-ticket {
+      animation: pulseSoft 0.45s ease-out;
+    }
+    /* Scrollbar discreta e limpa */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- Barra Superior (Header) -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-wrap items-center justify-between gap-3 py-3.5">
+        <!-- Marca Hospital Vida -->
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-teal-700 to-cyan-600 flex items-center justify-center text-white shadow-sm shrink-0">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">Hospital Vida</h1>
+              <span class="hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-teal-50 text-teal-700 border border-teal-200">
+                Prévia Interativa • Web
+              </span>
+            </div>
+            <p class="text-xs text-slate-500">Gestão de Atendimento, Agenda, Escalas, Leitos e Paciente</p>
+          </div>
+        </div>
+
+        <!-- Status Operacional Rápido -->
+        <div class="flex items-center gap-2 sm:gap-3 text-xs">
+          <div class="flex items-center gap-1.5 bg-emerald-50 text-emerald-700 border border-emerald-200 px-3 py-1.5 rounded-full font-medium">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            Unidade Central Online
+          </div>
+          <button
+            type="button"
+            onclick="resetDemoData()"
+            class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium transition cursor-pointer"
+            title="Restaurar dados iniciais de demonstração"
+          >
+            Restaurar Dados
+          </button>
+        </div>
+      </div>
+
+      <!-- Navegação entre as 5 Funcionalidades -->
+      <nav aria-label="Módulos do Sistema Hospitalar" class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto pb-3 pt-1">
+        <button
+          id="tab-filas"
+          type="button"
+          onclick="switchTab('filas')"
+          class="nav-tab flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition cursor-pointer bg-teal-700 text-white shadow-sm"
+        >
+          <span>1. Filas</span>
+        </button>
+        <button
+          id="tab-agendamento"
+          type="button"
+          onclick="switchTab('agendamento')"
+          class="nav-tab flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition cursor-pointer bg-slate-100 text-slate-600 hover:bg-slate-200"
+        >
+          <span>2. Agendamento</span>
+        </button>
+        <button
+          id="tab-escalas"
+          type="button"
+          onclick="switchTab('escalas')"
+          class="nav-tab flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition cursor-pointer bg-slate-100 text-slate-600 hover:bg-slate-200"
+        >
+          <span>3. Escalas (RH)</span>
+        </button>
+        <button
+          id="tab-leitos"
+          type="button"
+          onclick="switchTab('leitos')"
+          class="nav-tab flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition cursor-pointer bg-slate-100 text-slate-600 hover:bg-slate-200"
+        >
+          <span>4. Leitos</span>
+        </button>
+        <button
+          id="tab-portal"
+          type="button"
+          onclick="switchTab('portal')"
+          class="nav-tab flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition cursor-pointer bg-slate-100 text-slate-600 hover:bg-slate-200"
+        >
+          <span>5. Portal do Paciente</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Banner de Notificação / Feedback na Tela -->
+  <div id="toast-banner" class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-4 hidden">
+    <div id="toast-inner" class="rounded-xl px-4 py-3 text-sm font-medium flex items-center justify-between gap-3 border shadow-sm">
+      <span id="toast-message"></span>
+      <button type="button" onclick="hideToast()" class="text-xs font-bold opacity-75 hover:opacity-100 cursor-pointer">✕</button>
+    </div>
+  </div>
+
+  <!-- Conteúdo Principal -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- =========================================================
+         MÓDULO 1: FILAS (PAINEL DE CHAMADA DE SENHAS)
+    ========================================================== -->
+    <section id="section-filas" class="space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <h2 class="text-2xl font-bold text-slate-900">Painel de Chamada de Senhas</h2>
+          <p class="text-sm text-slate-500">Chame a próxima senha do atendimento e acompanhe as últimas chamadas no painel.</p>
+        </div>
+        <div class="flex items-center gap-2 text-xs text-slate-600 bg-white border border-slate-200 px-3 py-2 rounded-xl shadow-sm">
+          <span class="font-semibold text-teal-700">Fila de Espera:</span>
+          <span id="queue-remaining-count" class="font-bold">14 pacientes</span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Destaque da Senha Atual -->
+        <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col justify-between">
+          <div class="bg-gradient-to-r from-teal-800 via-teal-700 to-cyan-700 px-6 py-4 text-white flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider bg-white/15 px-3 py-1 rounded-full">
+              Senha em Atendimento
+            </span>
+            <span id="current-ticket-time" class="text-xs text-teal-100 font-medium">Atualizado agora</span>
+          </div>
+
+          <div id="ticket-highlight-card" class="p-6 sm:p-8 flex flex-col items-center text-center my-auto">
+            <p class="text-xs font-semibold uppercase tracking-widest text-slate-400 mb-2">Senha Atual</p>
+            <div id="current-ticket-code" class="text-5xl sm:text-7xl font-extrabold text-teal-800 tracking-tight mb-3">
+              P-018
+            </div>
+
+            <div class="inline-flex flex-wrap items-center justify-center gap-2 bg-slate-50 border border-slate-200 px-4 py-2 rounded-xl mb-5">
+              <span id="current-ticket-type" class="text-sm font-semibold text-teal-700">Prioritário</span>
+              <span class="text-slate-300">•</span>
+              <span id="current-ticket-patient" class="text-sm font-medium text-slate-700">Helena Martins</span>
+            </div>
+
+            <!-- Guichê e Controles -->
+            <div class="w-full max-w-md bg-teal-50/70 border border-teal-200/80 rounded-2xl p-4 mb-6">
+              <label for="guiche-select" class="block text-xs font-semibold uppercase tracking-wider text-teal-800 mb-2">
+                Guichê / Consultório Selecionado
+              </label>
+              <select
+                id="guiche-select"
+                onchange="updateGuicheLabel()"
+                class="w-full rounded-xl border border-teal-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-600"
+              >
+                <option value="Guichê 01 - Recepção Geral">Guichê 01 - Recepção Geral</option>
+                <option value="Guichê 02 - Atendimento Preferencial">Guichê 02 - Atendimento Preferencial</option>
+                <option value="Guichê 03 - Exames e Coleta">Guichê 03 - Exames e Coleta</option>
+                <option value="Consultório 04 - Triagem">Consultório 04 - Triagem</option>
+              </select>
+              <p id="current-guiche-badge" class="mt-2.5 text-base font-bold text-teal-900">
+                Guichê 01 - Recepção Geral
+              </p>
+            </div>
+
+            <div class="flex flex-col sm:flex-row items-center gap-3 w-full max-w-md">
+              <button
+                type="button"
+                onclick="callNextTicket()"
+                class="w-full sm:flex-1 py-3.5 px-6 rounded-xl bg-teal-700 hover:bg-teal-800 active:scale-[0.99] text-white font-bold text-base shadow-md shadow-teal-700/20 transition cursor-pointer flex items-center justify-center gap-2"
+              >
+                <span>Chamar Próxima Senha</span>
+                <span aria-hidden="true">→</span>
+              </button>
+              <button
+                type="button"
+                onclick="recallCurrentTicket()"
+                class="w-full sm:w-auto py-3.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition cursor-pointer"
+              >
+                Rechamar
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Histórico Recente de Chamadas -->
+        <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm p-6 flex flex-col">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h3 class="text-base font-bold text-slate-900">Histórico Recente de Chamadas</h3>
+              <p class="text-xs text-slate-500">Últimas senhas encaminhadas aos guichês</p>
+            </div>
+            <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">
+              Ao vivo
+            </span>
+          </div>
+
+          <div id="ticket-history-list" class="space-y-3 flex-1">
+            <!-- Preenchido via JavaScript -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         MÓDULO 2: AGENDAMENTO DE CONSULTAS E EXAMES
+    ========================================================== -->
+    <section id="section-agendamento" class="space-y-6 hidden">
+      <div>
+        <h2 class="text-2xl font-bold text-slate-900">Agendamento de Consultas e Exames</h2>
+        <p class="text-sm text-slate-500">Cadastre novos agendamentos e confira a lista de atendimentos confirmados.</p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Formulário de Agendamento -->
+        <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm p-6 h-fit">
+          <h3 class="text-base font-bold text-slate-900 mb-1">Novo Agendamento</h3>
+          <p class="text-xs text-slate-500 mb-5">Preencha os dados do paciente para confirmar o horário.</p>
+
+          <form id="form-agendamento" onsubmit="handleAddAppointment(event)" class="space-y-4">
+            <div>
+              <label for="appt-patient" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                Nome do Paciente *
+              </label>
+              <input
+                id="appt-patient"
+                type="text"
+                required
+                placeholder="Ex: Mariana Souza"
+                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-600"
+              />
+            </div>
+
+            <div>
+              <label for="appt-specialty" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                Especialidade / Exame *
+              </label>
+              <select
+                id="appt-specialty"
+                required
+                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-teal-600"
+              >
+                <option value="Clínica Geral">Clínica Geral</option>
+                <option value="Cardiologia">Cardiologia</option>
+                <option value="Pediatria">Pediatria</option>
+                <option value="Ortopedia">Ortopedia</option>
+                <option value="Exame de Sangue (Hemograma)">Exame de Sangue (Hemograma)</option>
+                <option value="Ultrassonografia Abdominal">Ultrassonografia Abdominal</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="appt-time" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                Data e Horário *
+              </label>
+              <input
+                id="appt-time"
+                type="datetime-local"
+                required
+                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-600"
+              />
+            </div>
+
+            <button
+              type="submit"
+              class="w-full py-3 px-4 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-semibold text-sm shadow-sm transition cursor-pointer"
+            >
+              Confirmar Agendamento
+            </button>
+          </form>
+        </div>
+
+        <!-- Lista de Agendamentos Confirmados -->
+        <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div>
+              <h3 class="text-base font-bold text-slate-900">Agendamentos Confirmados</h3>
+              <p class="text-xs text-slate-500">Consultas e exames registrados na agenda do hospital</p>
+            </div>
+            <span id="appointments-count-badge" class="text-xs font-bold px-3 py-1 rounded-full bg-teal-50 text-teal-700 border border-teal-200">
+              4 confirmados
+            </span>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                  <th class="py-3 pr-3">Paciente</th>
+                  <th class="py-3 px-3">Especialidade / Exame</th>
+                  <th class="py-3 px-3">Horário</th>
+                  <th class="py-3 pl-3 text-right">Ação</th>
+                </tr>
+              </thead>
+              <tbody id="appointments-table-body" class="divide-y divide-slate-100 text-sm">
+                <!-- Preenchido via JavaScript -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         MÓDULO 3: ESCALAS (RH)
+    ========================================================== -->
+    <section id="section-escalas" class="space-y-6 hidden">
+      <div>
+        <h2 class="text-2xl font-bold text-slate-900">Escalas de Plantão (RH)</h2>
+        <p class="text-sm text-slate-500">Cadastre e consulte a escala de médicos e enfermeiros por turno.</p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Formulário de Cadastro de Plantão -->
+        <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-sm p-6 h-fit">
+          <h3 class="text-base font-bold text-slate-900 mb-1">Cadastrar Plantão</h3>
+          <p class="text-xs text-slate-500 mb-5">Adicione um profissional à escala vigente.</p>
+
+          <form id="form-escala" onsubmit="handleAddShift(event)" class="space-y-4">
+            <div>
+              <label for="shift-name" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                Nome do Profissional *
+              </label>
+              <input
+                id="shift-name"
+                type="text"
+                required
+                placeholder="Ex: Dra. Camila Rocha"
+                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-600"
+              />
+            </div>
+
+            <div>
+              <label for="shift-role" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                Cargo *
+              </label>
+              <select
+                id="shift-role"
+                required
+                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-teal-600"
+              >
+                <option value="Médico(a)">Médico(a)</option>
+                <option value="Enfermeiro(a)">Enfermeiro(a)</option>
+                <option value="Técnico(a) de Enfermagem">Técnico(a) de Enfermagem</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="shift-period" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                Turno *
+              </label>
+              <select
+                id="shift-period"
+                required
+                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-teal-600"
+              >
+                <option value="Manhã (07h - 13h)">Manhã (07h - 13h)</option>
+                <option value="Tarde (13h - 19h)">Tarde (13h - 19h)</option>
+                <option value="Noite (19h - 07h)">Noite (19h - 07h)</option>
+              </select>
+            </div>
+
+            <button
+              type="submit"
+              class="w-full py-3 px-4 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-semibold text-sm shadow-sm transition cursor-pointer"
+            >
+              Adicionar à Escala
+            </button>
+          </form>
+        </div>
+
+        <!-- Tabela de Plantões -->
+        <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div>
+              <h3 class="text-base font-bold text-slate-900">Tabela de Plantões Ativos</h3>
+              <p class="text-xs text-slate-500">Equipe médica e de enfermagem escalada</p>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <label for="filter-role" class="text-xs font-medium text-slate-500">Filtrar:</label>
+              <select
+                id="filter-role"
+                onchange="renderShiftsTable()"
+                class="rounded-xl border border-slate-300 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-600"
+              >
+                <option value="TODOS">Todos os cargos</option>
+                <option value="Médico(a)">Médico(a)</option>
+                <option value="Enfermeiro(a)">Enfermeiro(a)</option>
+                <option value="Técnico(a) de Enfermagem">Técnico(a) de Enfermagem</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                  <th class="py-3 pr-3">Profissional</th>
+                  <th class="py-3 px-3">Cargo</th>
+                  <th class="py-3 px-3">Turno</th>
+                  <th class="py-3 pl-3 text-right">Remover</th>
+                </tr>
+              </thead>
+              <tbody id="shifts-table-body" class="divide-y divide-slate-100 text-sm">
+                <!-- Preenchido via JavaScript -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         MÓDULO 4: MAPA VISUAL DE LEITOS
+    ========================================================== -->
+    <section id="section-leitos" class="space-y-6 hidden">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+          <h2 class="text-2xl font-bold text-slate-900">Mapa Visual de Leitos</h2>
+          <p class="text-sm text-slate-500">Acompanhe a disponibilidade em tempo real e alterne o status de cada leito.</p>
+        </div>
+
+        <!-- Legenda de Cores -->
+        <div class="flex flex-wrap items-center gap-3 bg-white border border-slate-200 px-4 py-2.5 rounded-2xl shadow-sm text-xs font-semibold">
+          <span class="flex items-center gap-1.5 text-emerald-700">
+            <span class="w-3 h-3 rounded-full bg-emerald-500 inline-block"></span>
+            Verde = Livre (<span id="count-livre">0</span>)
+          </span>
+          <span class="flex items-center gap-1.5 text-rose-700">
+            <span class="w-3 h-3 rounded-full bg-rose-500 inline-block"></span>
+            Vermelho = Ocupado (<span id="count-ocupado">0</span>)
+          </span>
+          <span class="flex items-center gap-1.5 text-amber-700">
+            <span class="w-3 h-3 rounded-full bg-amber-400 inline-block"></span>
+            Amarelo = Higienização (<span id="count-higienizacao">0</span>)
+          </span>
+        </div>
+      </div>
+
+      <!-- Grid de Leitos -->
+      <div id="beds-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <!-- Preenchido via JavaScript -->
+      </div>
+    </section>
+
+    <!-- =========================================================
+         MÓDULO 5: PORTAL DO PACIENTE
+    ========================================================== -->
+    <section id="section-portal" class="space-y-6 hidden">
+      <!-- Cabeçalho do Paciente Logado -->
+      <div class="bg-gradient-to-r from-teal-800 to-cyan-700 rounded-2xl p-6 text-white shadow-sm flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div class="flex items-center gap-4">
+          <div class="w-14 h-14 rounded-2xl bg-white/15 border border-white/25 flex items-center justify-center text-xl font-extrabold shrink-0">
+            LS
+          </div>
+          <div>
+            <span class="inline-block text-[11px] font-semibold uppercase tracking-wider bg-white/15 px-2.5 py-0.5 rounded-full mb-1">
+              Portal do Paciente • Sessão Ativa
+            </span>
+            <h2 class="text-xl sm:text-2xl font-bold">Lucas Silva</h2>
+            <p class="text-xs sm:text-sm text-teal-100">Prontuário #HV-20498 • Convênio VidaSaúde • Idade: 34 anos</p>
+          </div>
+        </div>
+        <div class="bg-white/10 border border-white/20 rounded-xl px-4 py-3 text-xs">
+          <p class="text-teal-100">Próximo retorno em:</p>
+          <p class="text-base font-bold text-white mt-0.5">30/11/2026 às 08:30</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Próximas Consultas e Instruções de Preparo -->
+        <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-base font-bold text-slate-900">Próximas Consultas e Exames</h3>
+              <p class="text-xs text-slate-500">Confira as orientações de preparo antes do seu comparecimento</p>
+            </div>
+            <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-teal-50 text-teal-700 border border-teal-200">
+              2 agendados
+            </span>
+          </div>
+
+          <div id="patient-upcoming-list" class="space-y-4">
+            <!-- Preenchido via JavaScript -->
+          </div>
+        </div>
+
+        <!-- Histórico de Exames -->
+        <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+          <div>
+            <h3 class="text-base font-bold text-slate-900">Histórico de Exames</h3>
+            <p class="text-xs text-slate-500">Resultados e registros recentes do prontuário</p>
+          </div>
+
+          <div id="patient-exams-history" class="space-y-3">
+            <!-- Preenchido via JavaScript -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Rodapé -->
+  <footer class="bg-white border-t border-slate-200 py-4 mt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <span><strong>Hospital Vida</strong> — Protótipo interativo para demonstração de fluxo hospitalar.</span>
+      <span>Dados simulados em memória para visualização na tela.</span>
+    </div>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // ESTADO INICIAL DA APLICAÇÃO (DADOS SIMULADOS EM MEMÓRIA)
+    // =========================================================================
+    const INITIAL_STATE = {
+      currentTicket: {
+        code: 'P-018',
+        type: 'Prioritário',
+        patient: 'Helena Martins',
+        guiche: 'Guichê 01 - Recepção Geral',
+        time: 'Agora mesmo',
+      },
+      ticketCounter: 18,
+      queueRemaining: 14,
+      ticketHistory: [
+        { code: 'P-018', type: 'Prioritário', guiche: 'Guichê 01 - Recepção Geral', time: 'Agora' },
+        { code: 'G-042', type: 'Geral', guiche: 'Guichê 02 - Atendimento Preferencial', time: '12:44' },
+        { code: 'E-011', type: 'Exames', guiche: 'Guichê 03 - Exames e Coleta', time: '12:39' },
+        { code: 'G-041', type: 'Geral', guiche: 'Consultório 04 - Triagem', time: '12:33' },
+      ],
+      appointments: [
+        {
+          id: 1,
+          patient: 'Ana Clara Oliveira',
+          specialty: 'Cardiologia',
+          time: '2026-11-28T09:00',
+        },
+        {
+          id: 2,
+          patient: 'Pedro Henrique Costa',
+          specialty: 'Exame de Sangue (Hemograma)',
+          time: '2026-11-28T10:15',
+        },
+        {
+          id: 3,
+          patient: 'Beatriz Almeida',
+          specialty: 'Pediatria',
+          time: '2026-11-28T14:30',
+        },
+        {
+          id: 4,
+          patient: 'Carlos Eduardo Lima',
+          specialty: 'Ortopedia',
+          time: '2026-11-29T16:00',
+        },
+      ],
+      shifts: [
+        { id: 1, name: 'Dr. Rafael Mendes', role: 'Médico(a)', period: 'Manhã (07h - 13h)' },
+        { id: 2, name: 'Enf. Juliana Ferreira', role: 'Enfermeiro(a)', period: 'Manhã (07h - 13h)' },
+        { id: 3, name: 'Dra. Beatriz Nogueira', role: 'Médico(a)', period: 'Tarde (13h - 19h)' },
+        { id: 4, name: 'Enf. Marcos Vinicius', role: 'Enfermeiro(a)', period: 'Noite (19h - 07h)' },
+        { id: 5, name: 'Téc. Patrícia Alves', role: 'Técnico(a) de Enfermagem', period: 'Tarde (13h - 19h)' },
+      ],
+      beds: [
+        { id: 'L-101', wing: 'Ala Clínica A', status: 'LIVRE', patient: null },
+        { id: 'L-102', wing: 'Ala Clínica A', status: 'OCUPADO', patient: 'José Carlos Pereira' },
+        { id: 'L-103', wing: 'Ala Clínica A', status: 'HIGIENIZACAO', patient: null },
+        { id: 'L-104', wing: 'Ala Clínica A', status: 'LIVRE', patient: null },
+        { id: 'L-201', wing: 'Enfermaria B', status: 'OCUPADO', patient: 'Fernanda Ribeiro' },
+        { id: 'L-202', wing: 'Enfermaria B', status: 'LIVRE', patient: null },
+        { id: 'L-203', wing: 'Enfermaria B', status: 'OCUPADO', patient: 'Antônio Gomes' },
+        { id: 'L-204', wing: 'Enfermaria B', status: 'HIGIENIZACAO', patient: null },
+      ],
+      patientPortal: {
+        upcoming: [
+          {
+            title: 'Exame de Sangue (Glicemia e Lipidograma)',
+            doctor: 'Laboratório Central - Coleta',
+            date: '30/11/2026 • 08:30',
+            prepType: 'Jejum obrigatório de 12 horas',
+            prepDetails: 'Manter ingestão moderada de água pura. Evitar bebidas alcoólicas e exercícios físicos intensos nas 24h anteriores.',
+            highlightPrep: true,
+          },
+          {
+            title: 'Consulta de Retorno — Clínica Geral',
+            doctor: 'Dr. Rafael Mendes (CRM 148920)',
+            date: '04/12/2026 • 15:00',
+            prepType: 'Sem jejum • Trazer exames recentes',
+            prepDetails: 'Chegar com 15 minutos de antecedência na recepção e apresentar documento com foto e carteirinha.',
+            highlightPrep: false,
+          },
+        ],
+        examHistory: [
+          {
+            exam: 'Hemograma Completo',
+            date: '15/10/2026',
+            status: 'Resultado Disponível',
+            summary: 'Parâmetros dentro da faixa de referência.',
+          },
+          {
+            exam: 'Eletrocardiograma de Repouso',
+            date: '02/09/2026',
+            status: 'Concluído',
+            summary: 'Ritmo sinusal regular sem alterações agudas.',
+          },
+          {
+            exam: 'Raio-X de Tórax (PA e Perfil)',
+            date: '19/07/2026',
+            status: 'Concluído',
+            summary: 'Campos pulmonares livres e área cardíaca normal.',
+          },
+        ],
+      },
+    };
+
+    // Cópia profunda do estado atual em memória
+    let state = structuredClone(INITIAL_STATE);
+
+    // =========================================================================
+    // NAVEGAÇÃO ENTRE ABAS E NOTIFICAÇÕES
+    // =========================================================================
+    const TABS = ['filas', 'agendamento', 'escalas', 'leitos', 'portal'];
+
+    function switchTab(tabName) {
+      TABS.forEach((name) => {
+        const section = document.getElementById(`section-${name}`);
+        const button = document.getElementById(`tab-${name}`);
+        const isActive = name === tabName;
+
+        if (section) {
+          section.classList.toggle('hidden', !isActive);
+        }
+        if (button) {
+          button.className = isActive
+            ? 'nav-tab flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition cursor-pointer bg-teal-700 text-white shadow-sm'
+            : 'nav-tab flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition cursor-pointer bg-slate-100 text-slate-600 hover:bg-slate-200';
+        }
+      });
+    }
+
+    let toastTimeout = null;
+    function showToast(message, variant = 'success') {
+      const banner = document.getElementById('toast-banner');
+      const inner = document.getElementById('toast-inner');
+      const msgEl = document.getElementById('toast-message');
+
+      const styles = {
+        success: 'bg-teal-50 text-teal-900 border-teal-200',
+        info: 'bg-cyan-50 text-cyan-900 border-cyan-200',
+        warning: 'bg-amber-50 text-amber-900 border-amber-200',
+      };
+
+      inner.className = `rounded-xl px-4 py-3 text-sm font-medium flex items-center justify-between gap-3 border shadow-sm ${styles[variant] || styles.success}`;
+      msgEl.textContent = message;
+      banner.classList.remove('hidden');
+
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        hideToast();
+      }, 3500);
+    }
+
+    function hideToast() {
+      document.getElementById('toast-banner').classList.add('hidden');
+    }
+
+    function resetDemoData() {
+      state = structuredClone(INITIAL_STATE);
+      renderAll();
+      showToast('Dados de demonstração restaurados com sucesso!', 'info');
+    }
+
+    // =========================================================================
+    // MÓDULO 1: FILAS — LÓGICA E RENDERIZAÇÃO
+    // =========================================================================
+    const SAMPLE_PATIENTS = [
+      'Lucas Ferreira',
+      'Sofia Rodrigues',
+      'Gabriel Santos',
+      'Larissa Carvalho',
+      'Mateus Almeida',
+      'Isabela Costa',
+      'Rafael Lima',
+      'Amanda Oliveira',
+    ];
+
+    function formatNowTime() {
+      const now = new Date();
+      return now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function updateGuicheLabel() {
+      const select = document.getElementById('guiche-select');
+      state.currentTicket.guiche = select.value;
+      document.getElementById('current-guiche-badge').textContent = select.value;
+    }
+
+    function callNextTicket() {
+      state.ticketCounter += 1;
+      const num = String(state.ticketCounter).padStart(3, '0');
+      const types = [
+        { prefix: 'G', label: 'Geral' },
+        { prefix: 'P', label: 'Prioritário' },
+        { prefix: 'E', label: 'Exames' },
+      ];
+      const chosenType = types[state.ticketCounter % types.length];
+      const guiche = document.getElementById('guiche-select').value;
+      const patientName = SAMPLE_PATIENTS[state.ticketCounter % SAMPLE_PATIENTS.length];
+      const timeStr = formatNowTime();
+
+      const newTicket = {
+        code: `${chosenType.prefix}-${num}`,
+        type: chosenType.label,
+        patient: patientName,
+        guiche,
+        time: timeStr,
+      };
+
+      state.currentTicket = newTicket;
+      if (state.queueRemaining > 0) {
+        state.queueRemaining -= 1;
+      }
+
+      state.ticketHistory.unshift({
+        code: newTicket.code,
+        type: newTicket.type,
+        guiche: newTicket.guiche,
+        time: newTicket.time,
+      });
+      state.ticketHistory = state.ticketHistory.slice(0, 6);
+
+      renderQueuePanel();
+
+      const card = document.getElementById('ticket-highlight-card');
+      card.classList.remove('animate-ticket');
+      void card.offsetWidth;
+      card.classList.add('animate-ticket');
+
+      showToast(`Senha ${newTicket.code} chamada para o ${newTicket.guiche}.`, 'success');
+    }
+
+    function recallCurrentTicket() {
+      const card = document.getElementById('ticket-highlight-card');
+      card.classList.remove('animate-ticket');
+      void card.offsetWidth;
+      card.classList.add('animate-ticket');
+      showToast(`Rechamando senha ${state.currentTicket.code} no ${state.currentTicket.guiche}.`, 'info');
+    }
+
+    function renderQueuePanel() {
+      document.getElementById('current-ticket-code').textContent = state.currentTicket.code;
+      document.getElementById('current-ticket-type').textContent = state.currentTicket.type;
+      document.getElementById('current-ticket-patient').textContent = state.currentTicket.patient;
+      document.getElementById('current-ticket-time').textContent = `Chamada às ${state.currentTicket.time}`;
+      document.getElementById('current-guiche-badge').textContent = state.currentTicket.guiche;
+      document.getElementById('queue-remaining-count').textContent = `${state.queueRemaining} pacientes`;
+
+      const historyContainer = document.getElementById('ticket-history-list');
+      historyContainer.innerHTML = state.ticketHistory
+        .map((item, idx) => {
+          const badgeColor =
+            item.type === 'Prioritário'
+              ? 'bg-amber-100 text-amber-800 border-amber-200'
+              : item.type === 'Exames'
+              ? 'bg-cyan-100 text-cyan-800 border-cyan-200'
+              : 'bg-teal-100 text-teal-800 border-teal-200';
+
+          return `
+            <div class="flex items-center justify-between gap-3 p-3.5 rounded-xl border ${
+              idx === 0 ? 'bg-teal-50/60 border-teal-200' : 'bg-slate-50 border-slate-200/80'
+            }">
+              <div class="flex items-center gap-3 min-w-0">
+                <span class="text-base font-extrabold text-slate-900 shrink-0">${escapeHtml(item.code)}</span>
+                <div class="min-w-0">
+                  <p class="text-xs font-semibold text-slate-700 truncate">${escapeHtml(item.guiche)}</p>
+                  <span class="inline-block mt-0.5 text-[11px] font-semibold px-2 py-0.5 rounded-full border ${badgeColor}">
+                    ${escapeHtml(item.type)}
+                  </span>
+                </div>
+              </div>
+              <span class="text-xs font-medium text-slate-500 shrink-0">${escapeHtml(item.time)}</span>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    // =========================================================================
+    // MÓDULO 2: AGENDAMENTO — LÓGICA E RENDERIZAÇÃO
+    // =========================================================================
+    function formatDateTimePt(isoString) {
+      if (!isoString) return '-';
+      const dateObj = new Date(isoString);
+      if (Number.isNaN(dateObj.getTime())) return isoString;
+      return dateObj.toLocaleString('pt-BR', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+    }
+
+    function handleAddAppointment(event) {
+      event.preventDefault();
+      const patientInput = document.getElementById('appt-patient');
+      const specialtyInput = document.getElementById('appt-specialty');
+      const timeInput = document.getElementById('appt-time');
+
+      const patient = patientInput.value.trim();
+      const specialty = specialtyInput.value;
+      const time = timeInput.value;
+
+      if (!patient || !time) return;
+
+      state.appointments.unshift({
+        id: Date.now(),
+        patient,
+        specialty,
+        time,
+      });
+
+      patientInput.value = '';
+      timeInput.value = '';
+
+      renderAppointments();
+      showToast(`Agendamento confirmado para ${patient} (${specialty}).`, 'success');
+    }
+
+    function cancelAppointment(id) {
+      const target = state.appointments.find((a) => a.id === id);
+      state.appointments = state.appointments.filter((a) => a.id !== id);
+      renderAppointments();
+      if (target) {
+        showToast(`Agendamento de ${target.patient} removido.`, 'warning');
+      }
+    }
+
+    function renderAppointments() {
+      const tbody = document.getElementById('appointments-table-body');
+      const badge = document.getElementById('appointments-count-badge');
+      badge.textContent = `${state.appointments.length} confirmados`;
+
+      if (state.appointments.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="4" class="py-8 text-center text-sm text-slate-400">
+              Nenhum agendamento confirmado no momento. Utilize o formulário ao lado para adicionar.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = state.appointments
+        .map(
+          (appt) => `
+          <tr class="hover:bg-slate-50/80 transition">
+            <td class="py-3.5 pr-3 font-semibold text-slate-800">${escapeHtml(appt.patient)}</td>
+            <td class="py-3.5 px-3">
+              <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-medium bg-teal-50 text-teal-800 border border-teal-200">
+                ${escapeHtml(appt.specialty)}
+              </span>
+            </td>
+            <td class="py-3.5 px-3 text-slate-600 whitespace-nowrap">${escapeHtml(formatDateTimePt(appt.time))}</td>
+            <td class="py-3.5 pl-3 text-right">
+              <button
+                type="button"
+                onclick="cancelAppointment(${appt.id})"
+                class="text-xs font-semibold text-rose-600 hover:text-rose-800 hover:bg-rose-50 px-2.5 py-1.5 rounded-lg transition cursor-pointer"
+              >
+                Cancelar
+              </button>
+            </td>
+          </tr>
+        `
+        )
+        .join('');
+    }
+
+    // =========================================================================
+    // MÓDULO 3: ESCALAS (RH) — LÓGICA E RENDERIZAÇÃO
+    // =========================================================================
+    function handleAddShift(event) {
+      event.preventDefault();
+      const nameInput = document.getElementById('shift-name');
+      const roleInput = document.getElementById('shift-role');
+      const periodInput = document.getElementById('shift-period');
+
+      const name = nameInput.value.trim();
+      const role = roleInput.value;
+      const period = periodInput.value;
+
+      if (!name) return;
+
+      state.shifts.unshift({
+        id: Date.now(),
+        name,
+        role,
+        period,
+      });
+
+      nameInput.value = '';
+      renderShiftsTable();
+      showToast(`Plantão cadastrado para ${name} (${period}).`, 'success');
+    }
+
+    function removeShift(id) {
+      const target = state.shifts.find((s) => s.id === id);
+      state.shifts = state.shifts.filter((s) => s.id !== id);
+      renderShiftsTable();
+      if (target) {
+        showToast(`Plantão de ${target.name} removido da escala.`, 'warning');
+      }
+    }
+
+    function renderShiftsTable() {
+      const filterValue = document.getElementById('filter-role').value;
+      const tbody = document.getElementById('shifts-table-body');
+
+      const filtered =
+        filterValue === 'TODOS'
+          ? state.shifts
+          : state.shifts.filter((s) => s.role === filterValue);
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="4" class="py-8 text-center text-sm text-slate-400">
+              Nenhum profissional encontrado para o filtro selecionado.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = filtered
+        .map((shift) => {
+          const isDoctor = shift.role.includes('Médico');
+          const roleBadge = isDoctor
+            ? 'bg-cyan-50 text-cyan-800 border-cyan-200'
+            : 'bg-teal-50 text-teal-800 border-teal-200';
+
+          return `
+            <tr class="hover:bg-slate-50/80 transition">
+              <td class="py-3.5 pr-3 font-semibold text-slate-800">${escapeHtml(shift.name)}</td>
+              <td class="py-3.5 px-3">
+                <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold border ${roleBadge}">
+                  ${escapeHtml(shift.role)}
+                </span>
+              </td>
+              <td class="py-3.5 px-3 text-slate-600 whitespace-nowrap">${escapeHtml(shift.period)}</td>
+              <td class="py-3.5 pl-3 text-right">
+                <button
+                  type="button"
+                  onclick="removeShift(${shift.id})"
+                  class="text-xs font-semibold text-slate-500 hover:text-rose-700 hover:bg-rose-50 px-2.5 py-1.5 rounded-lg transition cursor-pointer"
+                >
+                  Remover
+                </button>
+              </td>
+            </tr>
+          `;
+        })
+        .join('');
+    }
+
+    // =========================================================================
+    // MÓDULO 4: MAPA VISUAL DE LEITOS — LÓGICA E RENDERIZAÇÃO
+    // =========================================================================
+    const BED_STATUS_ORDER = ['LIVRE', 'OCUPADO', 'HIGIENIZACAO'];
+
+    const BED_STATUS_CONFIG = {
+      LIVRE: {
+        label: 'Livre',
+        cardClass: 'bg-emerald-50/80 border-emerald-300',
+        pillClass: 'bg-emerald-600 text-white',
+        dotClass: 'bg-emerald-500',
+        buttonClass: 'bg-white hover:bg-emerald-100 text-emerald-800 border-emerald-300',
+        nextLabel: 'Marcar Ocupado',
+      },
+      OCUPADO: {
+        label: 'Ocupado',
+        cardClass: 'bg-rose-50/80 border-rose-300',
+        pillClass: 'bg-rose-600 text-white',
+        dotClass: 'bg-rose-500',
+        buttonClass: 'bg-white hover:bg-rose-100 text-rose-800 border-rose-300',
+        nextLabel: 'Enviar p/ Higienização',
+      },
+      HIGIENIZACAO: {
+        label: 'Higienização',
+        cardClass: 'bg-amber-50/90 border-amber-300',
+        pillClass: 'bg-amber-500 text-white',
+        dotClass: 'bg-amber-400',
+        buttonClass: 'bg-white hover:bg-amber-100 text-amber-900 border-amber-300',
+        nextLabel: 'Liberar Leito',
+      },
+    };
+
+    function cycleBedStatus(bedId) {
+      const bed = state.beds.find((b) => b.id === bedId);
+      if (!bed) return;
+
+      const currentIndex = BED_STATUS_ORDER.indexOf(bed.status);
+      const nextStatus = BED_STATUS_ORDER[(currentIndex + 1) % BED_STATUS_ORDER.length];
+      bed.status = nextStatus;
+
+      if (nextStatus === 'OCUPADO' && !bed.patient) {
+        bed.patient = 'Paciente Admitido';
+      } else if (nextStatus !== 'OCUPADO') {
+        bed.patient = null;
+      }
+
+      renderBedsGrid();
+      showToast(
+        `Leito ${bed.id} alterado para: ${BED_STATUS_CONFIG[nextStatus].label}.`,
+        nextStatus === 'LIVRE' ? 'success' : nextStatus === 'HIGIENIZACAO' ? 'warning' : 'info'
+      );
+    }
+
+    function setSpecificBedStatus(bedId, status) {
+      const bed = state.beds.find((b) => b.id === bedId);
+      if (!bed || !BED_STATUS_CONFIG[status]) return;
+
+      bed.status = status;
+      if (status === 'OCUPADO' && !bed.patient) {
+        bed.patient = 'Paciente Admitido';
+      } else if (status !== 'OCUPADO') {
+        bed.patient = null;
+      }
+
+      renderBedsGrid();
+      showToast(`Leito ${bed.id} definido como ${BED_STATUS_CONFIG[status].label}.`, 'info');
+    }
+
+    function renderBedsGrid() {
+      const grid = document.getElementById('beds-grid');
+
+      const libreCount = state.beds.filter((b) => b.status === 'LIVRE').length;
+      const occupiedCount = state.beds.filter((b) => b.status === 'OCUPADO').length;
+      const cleaningCount = state.beds.filter((b) => b.status === 'HIGIENIZACAO').length;
+
+      document.getElementById('count-livre').textContent = libreCount;
+      document.getElementById('count-ocupado').textContent = occupiedCount;
+      document.getElementById('count-higienizacao').textContent = cleaningCount;
+
+      grid.innerHTML = state.beds
+        .map((bed) => {
+          const cfg = BED_STATUS_CONFIG[bed.status];
+          return `
+            <div class="rounded-2xl border-2 ${cfg.cardClass} p-5 shadow-sm flex flex-col justify-between transition">
+              <div>
+                <div class="flex items-center justify-between gap-2 mb-2">
+                  <span class="text-lg font-extrabold text-slate-900">${escapeHtml(bed.id)}</span>
+                  <span class="inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full ${cfg.pillClass}">
+                    <span class="w-2 h-2 rounded-full bg-white/90"></span>
+                    ${cfg.label}
+                  </span>
+                </div>
+                <p class="text-xs font-medium text-slate-600 mb-3">${escapeHtml(bed.wing)}</p>
+
+                <div class="bg-white/80 border border-slate-200/70 rounded-xl px-3 py-2 text-xs text-slate-700 mb-4">
+                  ${
+                    bed.status === 'OCUPADO'
+                      ? `<span class="text-slate-400">Paciente:</span> <strong class="font-semibold">${escapeHtml(bed.patient || 'Internado')}</strong>`
+                      : bed.status === 'LIVRE'
+                      ? '<span class="text-emerald-700 font-medium">Disponível para internação imediata</span>'
+                      : '<span class="text-amber-800 font-medium">Em limpeza e desinfecção</span>'
+                  }
+                </div>
+              </div>
+
+              <div class="space-y-2">
+                <button
+                  type="button"
+                  onclick="cycleBedStatus('${bed.id}')"
+                  class="w-full py-2 px-3 rounded-xl border font-semibold text-xs transition cursor-pointer shadow-2xs ${cfg.buttonClass}"
+                >
+                  ${cfg.nextLabel} ↻
+                </button>
+
+                <div class="grid grid-cols-3 gap-1.5 pt-0.5">
+                  <button
+                    type="button"
+                    onclick="setSpecificBedStatus('${bed.id}', 'LIVRE')"
+                    class="py-1 rounded-lg text-[11px] font-semibold border transition cursor-pointer ${
+                      bed.status === 'LIVRE'
+                        ? 'bg-emerald-600 text-white border-emerald-600'
+                        : 'bg-white/70 text-emerald-800 border-emerald-200 hover:bg-emerald-50'
+                    }"
+                  >
+                    Livre
+                  </button>
+                  <button
+                    type="button"
+                    onclick="setSpecificBedStatus('${bed.id}', 'OCUPADO')"
+                    class="py-1 rounded-lg text-[11px] font-semibold border transition cursor-pointer ${
+                      bed.status === 'OCUPADO'
+                        ? 'bg-rose-600 text-white border-rose-600'
+                        : 'bg-white/70 text-rose-800 border-rose-200 hover:bg-rose-50'
+                    }"
+                  >
+                    Ocupado
+                  </button>
+                  <button
+                    type="button"
+                    onclick="setSpecificBedStatus('${bed.id}', 'HIGIENIZACAO')"
+                    class="py-1 rounded-lg text-[11px] font-semibold border transition cursor-pointer ${
+                      bed.status === 'HIGIENIZACAO'
+                        ? 'bg-amber-500 text-white border-amber-500'
+                        : 'bg-white/70 text-amber-900 border-amber-200 hover:bg-amber-50'
+                    }"
+                  >
+                    Limpeza
+                  </button>
+                </div>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    // =========================================================================
+    // MÓDULO 5: PORTAL DO PACIENTE — RENDERIZAÇÃO
+    // =========================================================================
+    function renderPatientPortal() {
+      const upcomingContainer = document.getElementById('patient-upcoming-list');
+      const historyContainer = document.getElementById('patient-exams-history');
+
+      upcomingContainer.innerHTML = state.patientPortal.upcoming
+        .map(
+          (item) => `
+          <div class="rounded-2xl border border-slate-200 bg-slate-50/60 p-4 space-y-3">
+            <div class="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <h4 class="text-sm sm:text-base font-bold text-slate-900">${escapeHtml(item.title)}</h4>
+                <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(item.doctor)}</p>
+              </div>
+              <span class="text-xs font-bold px-3 py-1 rounded-full bg-teal-100 text-teal-800 shrink-0">
+                ${escapeHtml(item.date)}
+              </span>
+            </div>
+
+            <div class="rounded-xl p-3.5 border ${
+              item.highlightPrep
+                ? 'bg-amber-50 border-amber-200 text-amber-950'
+                : 'bg-teal-50/70 border-teal-200/80 text-teal-950'
+            }">
+              <p class="text-xs font-bold uppercase tracking-wide mb-1 ${
+                item.highlightPrep ? 'text-amber-800' : 'text-teal-800'
+              }">
+                Instrução de Preparo: ${escapeHtml(item.prepType)}
+              </p>
+              <p class="text-xs leading-relaxed opacity-90">${escapeHtml(item.prepDetails)}</p>
+            </div>
+          </div>
+        `
+        )
+        .join('');
+
+      historyContainer.innerHTML = state.patientPortal.examHistory
+        .map(
+          (ex) => `
+          <div class="rounded-xl border border-slate-200 p-4 hover:bg-slate-50/70 transition">
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <h4 class="text-sm font-bold text-slate-800">${escapeHtml(ex.exam)}</h4>
+              <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 shrink-0">
+                ${escapeHtml(ex.status)}
+              </span>
+            </div>
+            <p class="text-xs text-slate-400 font-medium mb-1.5">Realizado em ${escapeHtml(ex.date)}</p>
+            <p class="text-xs text-slate-600">${escapeHtml(ex.summary)}</p>
+          </div>
+        `
+        )
+        .join('');
+    }
+
+    // =========================================================================
+    // UTILITÁRIO DE SEGURANÇA E INICIALIZAÇÃO
+    // =========================================================================
+    function escapeHtml(str) {
+      return String(str)
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#039;');
+    }
+
+    function renderAll() {
+      renderQueuePanel();
+      renderAppointments();
+      renderShiftsTable();
+      renderBedsGrid();
+      renderPatientPortal();
+    }
+
+    // Define um horário padrão futuro no input datetime-local do agendamento
+    function setDefaultAppointmentDate() {
+      const input = document.getElementById('appt-time');
+      if (!input) return;
+      const tomorrow = new Date();
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      tomorrow.setHours(9, 0, 0, 0);
+      const pad = (n) => String(n).padStart(2, '0');
+      input.value = `${tomorrow.getFullYear()}-${pad(tomorrow.getMonth() + 1)}-${pad(tomorrow.getDate())}T${pad(tomorrow.getHours())}:${pad(tomorrow.getMinutes())}`;
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      renderAll();
+      setDefaultAppointmentDate();
+    });
+  </script>
+</body>
+</html>
